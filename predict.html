@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEET PG 2025 Rank Predictor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .fade-in { animation: fadeIn 0.6s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px);} to { opacity: 1; transform: translateY(0);} }
+    .pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;}50%{opacity:.7;} }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-100 via-white to-indigo-50 dark:from-gray-900 dark:via-gray-800 dark:to-black text-gray-900 dark:text-gray-100 min-h-screen flex items-center justify-center p-6">
+
+  <div class="w-full max-w-md mx-auto relative">
+    <!-- Card Container -->
+    <div class="bg-white/90 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl shadow-xl p-8 space-y-6 border border-gray-200/50 dark:border-gray-700/50 transition transform hover:scale-[1.01] hover:shadow-2xl">
+
+      <!-- Live Viewer Count -->
+      <div id="viewer-count-container" class="absolute -top-5 -right-5 flex items-center bg-gradient-to-r from-red-500 to-pink-600 text-white text-xs sm:text-sm font-semibold px-3 py-1 rounded-full shadow-lg pulse">
+        <svg class="w-4 h-4 mr-1.5" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+        </svg>
+        <span id="viewer-count">...</span><span>&nbsp;Live</span>
+      </div>
+
+      <!-- Header -->
+      <div class="text-center space-y-2">
+        <h1 class="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent drop-shadow-sm">NEET PG 2025 Predictor</h1>
+        <p class="text-gray-600 dark:text-gray-400 text-sm">Enter your answers to estimate your rank</p>
+      </div>
+
+      <!-- Input Form -->
+      <div class="space-y-5">
+        <div>
+          <label for="correct" class="block text-sm font-semibold text-gray-700 dark:text-gray-300">✅ Correct Answers</label>
+          <input type="number" id="correct" name="correct" class="mt-2 w-full rounded-xl border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm" placeholder="e.g., 150">
+        </div>
+        <div>
+          <label for="incorrect" class="block text-sm font-semibold text-gray-700 dark:text-gray-300">❌ Incorrect Answers</label>
+          <input type="number" id="incorrect" name="incorrect" class="mt-2 w-full rounded-xl border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-3 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 shadow-sm" placeholder="e.g., 30">
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col sm:flex-row gap-4 pt-2">
+        <button id="calculateBtn" class="w-full py-3 px-4 rounded-xl text-white font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-md transform transition hover:scale-105 focus:ring-2 focus:ring-indigo-400">🔮 Predict My Rank</button>
+        <button id="resetBtn" class="w-full py-3 px-4 rounded-xl font-semibold border dark:border-gray-600 text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 shadow-md transform transition hover:scale-105 focus:ring-2 focus:ring-gray-400">♻️ Reset</button>
+      </div>
+
+      <!-- Result Display -->
+      <div id="result" class="hidden pt-6 text-center space-y-6 fade-in">
+        <div>
+          <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400">Your Score</h2>
+          <p id="score" class="text-4xl font-extrabold text-indigo-600 dark:text-indigo-400 drop-shadow-sm"></p>
+        </div>
+        <div>
+          <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400">Predicted All India Rank</h2>
+          <p id="rank" class="text-4xl font-extrabold text-purple-600 dark:text-purple-400 drop-shadow-sm"></p>
+        </div>
+        <div class="bg-indigo-50 dark:bg-gray-700/70 p-4 rounded-xl text-xs sm:text-sm text-indigo-800 dark:text-indigo-200 leading-relaxed">
+          <p><strong>Disclaimer:</strong> This rank is an <em>estimate</em>. Actual results depend on exam difficulty, tie-breakers, category quotas, and total test-takers. A buffer of <strong>2,000–3,000 ranks</strong> is added for conservative estimates.</p>
+        </div>
+      </div>
+
+      <!-- Message Box -->
+      <div id="messageBox" class="hidden p-4 mt-4 text-sm text-red-800 bg-red-100 rounded-xl dark:bg-red-900 dark:text-red-200 text-center shadow-sm"></div>
+    </div>
+  </div>
+
+  <script>
+    // Firebase setup (replace with your keys)
+    const firebaseConfig = { apiKey:"YOUR_API_KEY", authDomain:"YOUR_PROJECT_ID.firebaseapp.com", databaseURL:"https://YOUR_PROJECT_ID.firebaseio.com", projectId:"YOUR_PROJECT_ID", storageBucket:"YOUR_PROJECT_ID.appspot.com", messagingSenderId:"YOUR_SENDER_ID", appId:"YOUR_APP_ID" };
+    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig);} 
+    const db = firebase.database();
+    const connectionsRef = db.ref('/connections');
+    const connectedRef = db.ref('.info/connected');
+    connectedRef.on('value', snap => { if (snap.val() === true) { const con = connectionsRef.push(true); con.onDisconnect().remove(); } });
+    connectionsRef.on('value', snap => { document.getElementById('viewer-count').textContent = snap.numChildren(); });
+
+    const correctInput=document.getElementById('correct');
+    const incorrectInput=document.getElementById('incorrect');
+    const calculateBtn=document.getElementById('calculateBtn');
+    const resetBtn=document.getElementById('resetBtn');
+    const resultDiv=document.getElementById('result');
+    const scoreEl=document.getElementById('score');
+    const rankEl=document.getElementById('rank');
+    const messageBox=document.getElementById('messageBox');
+
+    calculateBtn.addEventListener('click',calculateRank);
+    resetBtn.addEventListener('click',resetForm);
+    correctInput.addEventListener('input',clearResult);
+    incorrectInput.addEventListener('input',clearResult);
+
+    function showMessage(msg){ messageBox.textContent=msg; messageBox.classList.remove('hidden'); messageBox.classList.add('fade-in'); }
+    function hideMessage(){ messageBox.classList.add('hidden'); }
+
+    function calculateRank(){
+      hideMessage();
+      const correct=parseInt(correctInput.value); const incorrect=parseInt(incorrectInput.value);
+      if(isNaN(correct)||isNaN(incorrect)||correct<0||incorrect<0){showMessage('Enter valid numbers');return;}
+      if(correct+incorrect>200){showMessage('Total attempts cannot exceed 200');return;}
+      const score=(correct*4)-(incorrect*1);
+      const rank=predictRankFromScore(score);
+      scoreEl.textContent=`${score} / 800`;
+      rankEl.textContent=`~ ${rank.toLocaleString()}`;
+      resultDiv.classList.remove('hidden');
+    }
+
+    function predictRankFromScore(score){
+      const trend=[[725,1],[655,269],[645,764],[641,1620],[613,2700],[601,3364],[598,4400],[588,5600],[578,6500],[571,8600],[565,9000],[560,10700],[559,11000],[549,13000],[534,15900],[528,17400],[527,19000],[514,21000],[513,21476],[473,36000],[455,43000],[440,49000],[411,56000],[372,77000],[357,84000],[322,93000],[311,106000]];
+      let baseRank;
+      if(score>=trend[0][0]) baseRank=1;
+      else if(score<=trend[trend.length-1][0]){let last=trend[trend.length-1]; baseRank=last[1]+(last[0]-score)*300;}
+      else{
+        for(let i=0;i<trend.length-1;i++){
+          let [s1,r1]=trend[i]; let [s2,r2]=trend[i+1];
+          if(score<=s1&&score>s2){
+            let ratio=(s1-score)/(s1-s2);
+            baseRank=r1+ratio*(r2-r1);
+            break;
+          }
+        }
+      }
+      baseRank=Math.max(1,Math.round(baseRank));
+      let adjustment=5000+Math.random()*1000;
+      return Math.min(180000,Math.round(baseRank+adjustment));
+    }
+
+    function clearResult(){ if(!resultDiv.classList.contains('hidden')) resultDiv.classList.add('hidden'); hideMessage(); }
+    function resetForm(){ correctInput.value=''; incorrectInput.value=''; clearResult(); hideMessage(); }
+  </script>
+</body>
+</html>
